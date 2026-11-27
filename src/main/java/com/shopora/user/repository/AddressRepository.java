@@ -1,4 +1,3 @@
 package com.shopora.user.repository;
 
-public interface AddressRepository {
-}
+public interface AddressRepository {}

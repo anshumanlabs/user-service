@@ -1,4 +1,3 @@
 package com.shopora.user.entity;
 
-public class RefreshToken {
-}
+public class RefreshToken {}

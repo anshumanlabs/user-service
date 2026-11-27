@@ -1,4 +1,3 @@
 package com.shopora.user.entity;
 
-public class Address {
-}
+public class Address {}

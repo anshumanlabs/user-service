@@ -1,4 +1,3 @@
 package com.shopora.user.controller;
 
-public class AddressController {
-}
+public class AddressController {}

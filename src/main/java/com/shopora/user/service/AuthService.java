@@ -1,8 +1,4 @@
-
 package com.shopora.user.service;
-
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
 
 import com.shopora.user.dto.AuthResponse;
 import com.shopora.user.dto.LoginRequest;
@@ -12,101 +8,81 @@ import com.shopora.user.entity.Role;
 import com.shopora.user.entity.User;
 import com.shopora.user.repository.UserRepository;
 import com.shopora.user.security.JwtService;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 @Service
 public class AuthService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
+  private final UserRepository userRepository;
+  private final PasswordEncoder passwordEncoder;
+  private final JwtService jwtService;
 
-    public AuthService(
-            UserRepository userRepository,
-            PasswordEncoder passwordEncoder,
-            JwtService jwtService
-    ) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
+  public AuthService(
+      UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    this.userRepository = userRepository;
+    this.passwordEncoder = passwordEncoder;
+    this.jwtService = jwtService;
+  }
+
+  public AuthResponse register(RegisterRequest request) {
+
+    String email = request.email().trim().toLowerCase();
+
+    if (userRepository.existsByEmailIgnoreCase(email)) {
+      throw new IllegalArgumentException("An account with this email already exists");
     }
 
-    public AuthResponse register(RegisterRequest request) {
+    User user = new User();
 
-        String email = request.email().trim().toLowerCase();
+    user.setName(request.name().trim());
+    user.setEmail(email);
+    user.setPassword(passwordEncoder.encode(request.password()));
+    user.setRole(Role.CUSTOMER);
 
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new IllegalArgumentException(
-                    "An account with this email already exists"
-            );
-        }
+    userRepository.save(user);
 
-        User user = new User();
+    return createAuthResponse(user);
+  }
 
-        user.setName(request.name().trim());
-        user.setEmail(email);
-        user.setPassword(
-                passwordEncoder.encode(request.password())
-        );
-        user.setRole(Role.CUSTOMER);
+  public AuthResponse login(LoginRequest request) {
 
-        userRepository.save(user);
+    User user =
+        userRepository
+            .findByEmailIgnoreCase(request.email().trim())
+            .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 
-        return createAuthResponse(user);
+    if (!user.isEnabled() || !passwordEncoder.matches(request.password(), user.getPassword())) {
+      throw new IllegalArgumentException("Invalid email or password");
     }
 
-    public AuthResponse login(LoginRequest request) {
+    return createAuthResponse(user);
+  }
 
-        User user = userRepository
-                .findByEmailIgnoreCase(request.email().trim())
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid email or password")
-                );
+  public TokenValidationResponse validateToken(String token) {
 
-        if (!user.isEnabled() ||
-                !passwordEncoder.matches(
-                        request.password(),
-                        user.getPassword()
-                )) {
-            throw new IllegalArgumentException(
-                    "Invalid email or password"
-                );
-        }
+    String jwt = token != null && token.startsWith("Bearer ") ? token.substring(7) : token;
 
-        return createAuthResponse(user);
+    if (jwt == null || jwt.isBlank() || !jwtService.isTokenValid(jwt)) {
+      return new TokenValidationResponse(false, null, null, null);
     }
 
-    public TokenValidationResponse validateToken(String token) {
+    return new TokenValidationResponse(
+        true,
+        jwtService.extractUserId(jwt),
+        jwtService.extractEmail(jwt),
+        jwtService.extractRole(jwt));
+  }
 
-        String jwt = token != null && token.startsWith("Bearer ")
-                ? token.substring(7)
-                : token;
+  private AuthResponse createAuthResponse(User user) {
 
-        if (jwt == null || jwt.isBlank() || !jwtService.isTokenValid(jwt)) {
-            return new TokenValidationResponse(false, null, null, null);
-        }
+    String accessToken = jwtService.generateAccessToken(user);
 
-        return new TokenValidationResponse(
-                true,
-                jwtService.extractUserId(jwt),
-                jwtService.extractEmail(jwt),
-                jwtService.extractRole(jwt)
-        );
-    }
+    // Refresh token persistence and rotation are added in
+    // the next implementation step.
+    String refreshToken = null;
 
-    private AuthResponse createAuthResponse(User user) {
-
-        String accessToken =
-                jwtService.generateAccessToken(user);
-
-        // Refresh token persistence and rotation are added in
-        // the next implementation step.
-        String refreshToken = null;
-
-        return AuthResponse.from(
-                accessToken,
-                refreshToken,
-                jwtService.getAccessExpiration() / 1000,
-                user
-        );
-    }
+    return AuthResponse.from(
+        accessToken, refreshToken, jwtService.getAccessExpiration() / 1000, user);
+  }
 }

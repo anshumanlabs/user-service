@@ -1,4 +1,3 @@
 package com.shopora.user.exception;
 
-public class ResourceNotFoundException {
-}
+public class ResourceNotFoundException {}

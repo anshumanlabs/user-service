@@ -1,4 +1,3 @@
 package com.shopora.user.service;
 
-public class PasswordResetService {
-}
+public class PasswordResetService {}

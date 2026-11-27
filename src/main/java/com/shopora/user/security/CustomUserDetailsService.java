@@ -1,4 +1,3 @@
 package com.shopora.user.security;
 
-public class CustomUserDetailsService {
-}
+public class CustomUserDetailsService {}
