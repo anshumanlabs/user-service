@@ -1,7 +1,10 @@
 
 package com.shopora.user.controller;
 
-import com.shopora.user.dto.*;
+import com.shopora.user.dto.AuthResponse;
+import com.shopora.user.dto.LoginRequest;
+import com.shopora.user.dto.RegisterRequest;
+import com.shopora.user.dto.TokenValidationResponse;
 import com.shopora.user.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -35,6 +38,15 @@ public class AuthController {
     ) {
         return ResponseEntity.ok(
                 authService.login(request)
+        );
+    }
+
+    @PostMapping("/validate")
+    public ResponseEntity<TokenValidationResponse> validate(
+            @RequestHeader("Authorization") String authorization
+    ) {
+        return ResponseEntity.ok(
+                authService.validateToken(authorization)
         );
     }
 }

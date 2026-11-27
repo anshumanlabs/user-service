@@ -1,4 +1,3 @@
-
 package com.shopora.user.dto;
 
 public record UserResponse(
