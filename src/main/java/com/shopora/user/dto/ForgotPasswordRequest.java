@@ -1,3 +1,7 @@
 package com.shopora.user.dto;
 
-public class ForgotPasswordRequest {}
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
+public record ForgotPasswordRequest(
+    @NotBlank @Email(message = "Enter a valid email") String email) {}
